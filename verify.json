@@ -1,54 +1,54 @@
 {
-  "generated": "2026-11-28T21:30:32.335Z",
+  "generated": "2026-11-28T21:45:25.023Z",
   "lat": 9.032759575862215,
   "lon": 98.94431140668654,
   "truth": "radar over the farm (any wet 10-min frame inside the 15-min slot)",
   "components": {
     "p": {
       "all": {
-        "n": 914,
-        "brier": 0.155,
-        "base_rate": 0.213,
-        "skill_vs_climatology": 0.077
+        "n": 930,
+        "brier": 0.153,
+        "base_rate": 0.21,
+        "skill_vs_climatology": 0.08
       },
       "by_lead": {
         "0-30min": {
-          "n": 78,
-          "brier": 0.158,
-          "base_rate": 0.346,
-          "skill_vs_climatology": 0.303
+          "n": 79,
+          "brier": 0.156,
+          "base_rate": 0.342,
+          "skill_vs_climatology": 0.308
         },
         "30-60min": {
-          "n": 102,
-          "brier": 0.135,
-          "base_rate": 0.245,
-          "skill_vs_climatology": 0.269
+          "n": 104,
+          "brier": 0.133,
+          "base_rate": 0.24,
+          "skill_vs_climatology": 0.274
         },
         "60-120min": {
-          "n": 200,
-          "brier": 0.144,
-          "base_rate": 0.185,
-          "skill_vs_climatology": 0.047
+          "n": 204,
+          "brier": 0.141,
+          "base_rate": 0.181,
+          "skill_vs_climatology": 0.049
         },
         "120-240min": {
-          "n": 534,
-          "brier": 0.162,
-          "base_rate": 0.199,
-          "skill_vs_climatology": -0.021
+          "n": 543,
+          "brier": 0.16,
+          "base_rate": 0.195,
+          "skill_vs_climatology": -0.019
         }
       },
       "reliability": [
         {
           "bin": "0-10%",
-          "n": 197,
+          "n": 201,
           "mean_forecast": 0.057,
-          "observed_freq": 0.071
+          "observed_freq": 0.07
         },
         {
           "bin": "10-20%",
-          "n": 365,
+          "n": 377,
           "mean_forecast": 0.157,
-          "observed_freq": 0.142
+          "observed_freq": 0.138
         },
         {
           "bin": "20-30%",
@@ -102,29 +102,29 @@
     },
     "p_radar": {
       "all": {
-        "n": 381,
-        "brier": 0.158,
-        "base_rate": 0.239,
-        "skill_vs_climatology": 0.129
+        "n": 388,
+        "brier": 0.156,
+        "base_rate": 0.235,
+        "skill_vs_climatology": 0.133
       },
       "by_lead": {
         "0-30min": {
-          "n": 78,
-          "brier": 0.183,
-          "base_rate": 0.346,
-          "skill_vs_climatology": 0.193
+          "n": 79,
+          "brier": 0.18,
+          "base_rate": 0.342,
+          "skill_vs_climatology": 0.199
         },
         "30-60min": {
-          "n": 102,
-          "brier": 0.179,
-          "base_rate": 0.245,
-          "skill_vs_climatology": 0.034
+          "n": 104,
+          "brier": 0.175,
+          "base_rate": 0.24,
+          "skill_vs_climatology": 0.04
         },
         "60-120min": {
-          "n": 198,
-          "brier": 0.139,
-          "base_rate": 0.187,
-          "skill_vs_climatology": 0.088
+          "n": 202,
+          "brier": 0.136,
+          "base_rate": 0.183,
+          "skill_vs_climatology": 0.091
         },
         "120-240min": {
           "n": 3,
@@ -136,15 +136,15 @@
       "reliability": [
         {
           "bin": "0-10%",
-          "n": 194,
+          "n": 200,
           "mean_forecast": 0.008,
-          "observed_freq": 0.036
+          "observed_freq": 0.035
         },
         {
           "bin": "10-20%",
-          "n": 18,
-          "mean_forecast": 0.138,
-          "observed_freq": 0.167
+          "n": 19,
+          "mean_forecast": 0.14,
+          "observed_freq": 0.158
         },
         {
           "bin": "20-30%",
@@ -198,35 +198,35 @@
     },
     "p_model": {
       "all": {
-        "n": 914,
-        "brier": 0.17,
-        "base_rate": 0.213,
-        "skill_vs_climatology": -0.013
+        "n": 930,
+        "brier": 0.167,
+        "base_rate": 0.21,
+        "skill_vs_climatology": -0.011
       },
       "by_lead": {
         "0-30min": {
-          "n": 78,
-          "brier": 0.192,
-          "base_rate": 0.346,
-          "skill_vs_climatology": 0.151
+          "n": 79,
+          "brier": 0.19,
+          "base_rate": 0.342,
+          "skill_vs_climatology": 0.156
         },
         "30-60min": {
-          "n": 102,
-          "brier": 0.179,
-          "base_rate": 0.245,
-          "skill_vs_climatology": 0.034
+          "n": 104,
+          "brier": 0.176,
+          "base_rate": 0.24,
+          "skill_vs_climatology": 0.038
         },
         "60-120min": {
-          "n": 200,
-          "brier": 0.177,
-          "base_rate": 0.185,
-          "skill_vs_climatology": -0.176
+          "n": 204,
+          "brier": 0.174,
+          "base_rate": 0.181,
+          "skill_vs_climatology": -0.174
         },
         "120-240min": {
-          "n": 534,
-          "brier": 0.162,
-          "base_rate": 0.199,
-          "skill_vs_climatology": -0.021
+          "n": 543,
+          "brier": 0.16,
+          "base_rate": 0.195,
+          "skill_vs_climatology": -0.019
         }
       },
       "reliability": [
@@ -238,9 +238,9 @@
         },
         {
           "bin": "10-20%",
-          "n": 455,
+          "n": 471,
           "mean_forecast": 0.161,
-          "observed_freq": 0.158
+          "observed_freq": 0.153
         },
         {
           "bin": "20-30%",
@@ -320,7 +320,7 @@
     "note": "threshold 50%; miss = said dry but it rained, false_alarm = said rain but it stayed dry"
   },
   "last_run": {
-    "at": "2026-11-28T21:30:28Z",
+    "at": "2026-11-28T21:45:21Z",
     "radar_frames": 12,
     "models_ok": 9,
     "motion": "radar",
@@ -328,16 +328,16 @@
   },
   "coverage": {
     "last_24h": {
-      "runs": 48,
-      "radar_frames": 96,
+      "runs": 49,
+      "radar_frames": 98,
       "radar_frames_expected": 144,
-      "radar_share": 0.667
+      "radar_share": 0.681
     },
     "last_7d": {
-      "runs": 66,
-      "radar_frames": 305,
+      "runs": 67,
+      "radar_frames": 307,
       "radar_frames_expected": 1008,
-      "radar_share": 0.303
+      "radar_share": 0.305
     }
   }
 }
