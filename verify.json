@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03T04:30:29.178Z",
+  "generated": "2026-12-03T04:36:48.664Z",
   "lat": 9.032759575862215,
   "lon": 98.94431140668654,
   "truth": "radar over the farm (any wet 10-min frame inside the 15-min slot)",
@@ -294,33 +294,33 @@
     }
   },
   "reports": {
-    "n": 20,
-    "observed_rain": 8,
+    "n": 21,
+    "observed_rain": 9,
     "by_intensity": {
       "light": 0,
       "moderate": 3,
-      "heavy": 4
+      "heavy": 5
     },
     "forecast_latest": {
-      "n": 14,
+      "n": 15,
       "hit": 2,
-      "miss": 4,
+      "miss": 5,
       "false_alarm": 6,
       "correct_dry": 2
     },
     "forecast_1to2h_ahead": {
-      "n": 2,
+      "n": 3,
       "hit": 1,
-      "miss": 0,
+      "miss": 1,
       "false_alarm": 1,
       "correct_dry": 0
     },
-    "radar_agrees_with_report": 0.2,
-    "radar_compared": 20,
+    "radar_agrees_with_report": 0.19,
+    "radar_compared": 21,
     "note": "threshold 50%; miss = said dry but it rained, false_alarm = said rain but it stayed dry"
   },
   "last_run": {
-    "at": "2026-12-03T04:30:26Z",
+    "at": "2026-12-03T04:36:45Z",
     "radar_frames": 12,
     "models_ok": 9,
     "motion": "radar",
@@ -334,7 +334,7 @@
       "radar_share": 1
     },
     "last_7d": {
-      "runs": 469,
+      "runs": 470,
       "radar_frames": 765,
       "radar_frames_expected": 1008,
       "radar_share": 0.759

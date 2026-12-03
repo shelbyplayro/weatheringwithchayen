@@ -19,3 +19,4 @@ issue,at,observed,intensity,p_latest,p_1to2h_ahead,radar_wet_pm10min,app_p_now,a
 18,2026-11-23T03:44:16.332Z,rain,heavy,0.191,,0,86,dry
 19,2026-12-03T01:09:44.217Z,rain,heavy,0.069,0.533,0,65,dry
 20,2026-12-03T01:42:23.266Z,dry,,0.921,0.693,1,55,rain
+21,2026-12-03T04:36:33.257Z,rain,heavy,0.127,0.484,0,16,dry
