@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03T15:30:48.339Z",
+  "generated": "2026-12-03T15:45:38.995Z",
   "lat": 9.032759575862215,
   "lon": 98.94431140668654,
   "truth": "radar over the farm (any wet 10-min frame inside the 15-min slot)",
@@ -420,7 +420,7 @@
     "note": "threshold 50%; miss = said dry but it rained, false_alarm = said rain but it stayed dry"
   },
   "last_run": {
-    "at": "2026-12-03T15:30:44Z",
+    "at": "2026-12-03T15:45:34Z",
     "radar_frames": 12,
     "models_ok": 9,
     "motion": "radar",
@@ -434,10 +434,10 @@
       "radar_share": 1
     },
     "last_7d": {
-      "runs": 513,
-      "radar_frames": 815,
+      "runs": 514,
+      "radar_frames": 816,
       "radar_frames_expected": 1008,
-      "radar_share": 0.809
+      "radar_share": 0.81
     }
   }
 }
