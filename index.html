@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- version: bump both lines on every release; the page compares its own number with the one on the server -->
-<meta name="app-version" content="2.4.1">
-<meta name="app-notes" content="ปรับให้ใช้บน iPhone ง่ายขึ้น: ปุ่มกดง่ายขึ้น ตัวหนังสืออ่านชัดขึ้น แตะชั่วโมงแล้วเลื่อนขึ้นไปให้ดูเอง">
+<meta name="app-version" content="2.5.0">
+<meta name="app-notes" content="โอกาสฝนแม่นขึ้น: ปรับตัวเลขจากข้อมูลจริงที่เก็บทุก 15 นาที เชื่อเรดาร์มากขึ้นในช่วง 1–2 ชั่วโมงข้างหน้า และไม่บอกเปอร์เซ็นต์สูงเกินจริง">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ฝนจะตกไหมชาเย็น</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -759,11 +759,15 @@ const Core = (() => {
     const ramp = tMin < 20 ? (Math.max(0, tMin) + 5) / 25 : tMin <= 90 ? 1 : Math.max(0, 1 - (tMin - 90) / 90);
     return Math.min(0.45, (pop.frac * 2.5 + 0.03 * Math.min(pop.cells, 5)) * (ready ? ready.mult : 1)) * ramp;
   }
-  // App only (the logger keeps p without it, like the growth factor): p' = 1 − (1 − p)(1 − p_popup)
+  // App only (the logger keeps p without it, like the growth factor). Since 2.5.0 a floor, not a second chance on top:
+  // p' = max(p, POPUP_W · p_popup). Stacking it (2.4) pushed already-wet slots higher; the logs showed pop-up rain is
+  // about half as likely as popupProb says. s.popup is how much the floor actually added.
+  const POPUP_W = 0.5;
+  function withPopup(p, pp) { return p == null ? null : Math.max(p, POPUP_W * pp); }
   function addPopup(slots, pop, ready) {
     return slots.map(s => {
-      const pp = popupProb(pop, s.t, ready);
-      return s.p == null || pp < 0.005 ? s : { ...s, p: 1 - (1 - s.p) * (1 - pp), popup: pp };
+      const pp = popupProb(pop, s.t, ready), p = withPopup(s.p, pp);
+      return p == null || p - s.p < 0.005 ? s : { ...s, p, popup: p - s.p };
     });
   }
 
@@ -804,15 +808,28 @@ const Core = (() => {
     return { vx: Math.sin(toRad) * ppm, vy: -Math.cos(toRad) * ppm };
   }
 
-  function radarWeight(tMin) { return tMin >= 120 ? 0 : (1 - tMin / 120) ** 1.2; }
-
+  // Tuned in 2.5.0 on the 28 Nov – 3 Dec logs (15-min runs, radar over the farm as truth). The radar kept most of
+  // its skill out to 2 h, so it keeps a flat 70% share to 105 min and fades out by 150 min. The models said rain about
+  // 1.6× as often as it came, so their chance is scaled by 0.75. Re-check against verify.json (component p_app).
+  const RADAR_W = 0.7, MODEL_SCALE = 0.75;
+  function radarWeight(tMin) { return tMin <= 105 ? RADAR_W : Math.max(0, RADAR_W * (150 - tMin) / 45); }
+  function mix(tMin, radar, model) {
+    const m = model == null ? null : model * MODEL_SCALE;
+    if (radar == null) return m;
+    if (m == null) return radar;
+    const w = radarWeight(tMin); return w * radar + (1 - w) * m;
+  }
   function blend(slots) { // slots: [{t, radar|null, model|null}]
+    return slots.map(s => ({ ...s, p: mix(s.t, s.radar, s.model) }));
+  }
+  // The 2.4 blend. The logger still writes it as forecasts.csv `p`, so that column keeps one meaning for the whole log.
+  function blendV1(slots) {
     return slots.map(s => {
       let p;
       if (s.radar == null && s.model == null) p = null;
       else if (s.radar == null) p = s.model;
       else if (s.model == null) p = s.radar;
-      else { const w = radarWeight(s.t); p = w * s.radar + (1 - w) * s.model; }
+      else { const w = s.t >= 120 ? 0 : (1 - s.t / 120) ** 1.2; p = w * s.radar + (1 - w) * s.model; }
       return { ...s, p };
     });
   }
@@ -942,8 +959,8 @@ const Core = (() => {
   }
 
   return { Z, TS, lonLatToPx, kmPerPx, estimateMotion, fracInDisk, radarProb, nearestRain, bearingDeg, dirName,
-    hourIndexFor, ensembleFrac, steeringFromWind, radarWeight, blend, verdict, fmtLead,
-    windLevel, surfaceWind, rainApproach, motionAgreement, windStory, windSlotStory, applyReport, rainTrend, growthFactor, popupCells, airReady, popupProb, addPopup, P_MAYBE, P_LIKELY, P_SURE };
+    hourIndexFor, ensembleFrac, steeringFromWind, radarWeight, mix, blend, blendV1, verdict, fmtLead,
+    windLevel, surfaceWind, rainApproach, motionAgreement, windStory, windSlotStory, applyReport, rainTrend, growthFactor, popupCells, airReady, popupProb, withPopup, addPopup, P_MAYBE, P_LIKELY, P_SURE };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 

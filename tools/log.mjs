@@ -122,7 +122,19 @@ const iso = s => new Date(s * 1000).toISOString().replace('.000Z', 'Z');
 const r3 = v => (v == null ? '' : Math.round(v * 1000) / 1000);
 
 /* ---------- verification ---------- */
-function verify(fc, obs) {
+// What the app shows for a logged row, rebuilt from the raw columns: radar × growth (trend.csv), blended with the
+// models by the current Core.mix, then the pop-up floor (popup.csv p_popup_60 is popupProb at its full 60-min ramp).
+function appP(f, trendAt, popupAt) {
+  const t = +f.lead_min, age = f.radar_age_min === '' ? 0 : +f.radar_age_min;
+  const tr = trendAt.get(f.issued), g = tr && tr.growth_per_min !== '' ? +tr.growth_per_min : 0;
+  const radar = f.p_radar === '' ? null : Math.min(1, +f.p_radar * Core.growthFactor(g, t + age));
+  const model = f.p_model === '' ? null : +f.p_model;
+  const pop = popupAt.get(f.issued), p60 = pop && pop.p_popup_60 !== '' ? +pop.p_popup_60 : 0;
+  const ramp = t < 20 ? (Math.max(0, t) + 5) / 25 : t <= 90 ? 1 : Math.max(0, 1 - (t - 90) / 90);
+  return Core.withPopup(Core.mix(t, radar, model), p60 * ramp);
+}
+function verify(fc, obs, trend = [], popup = []) {
+  const trendAt = new Map(trend.map(r => [r.at, r])), popupAt = new Map(popup.map(r => [r.at, r]));
   const obsTimes = obs.map(o => ({ t: Date.parse(o.frame_time) / 1000, wet: o.wet === '1' }));
   const newest = obsTimes.reduce((m, o) => Math.max(m, o.t), 0);
   const pairs = [];
@@ -132,7 +144,9 @@ function verify(fc, obs) {
     const inSlot = obsTimes.filter(o => o.t >= t0 && o.t < t1);
     if (!inSlot.length) continue;                                // radar gap
     const y = inSlot.some(o => o.wet) ? 1 : 0, lead = +f.lead_min;
-    for (const k of ['p', 'p_radar', 'p_model']) if (f[k] !== '') pairs.push({ k, p: +f[k], y, lead, hour: new Date((t0 + 7 * 3600) * 1000).getUTCHours() });
+    const hour = new Date((t0 + 7 * 3600) * 1000).getUTCHours();
+    for (const k of ['p', 'p_radar', 'p_model']) if (f[k] !== '') pairs.push({ k, p: +f[k], y, lead, hour });
+    const pa = appP(f, trendAt, popupAt); if (pa != null) pairs.push({ k: 'p_app', p: pa, y, lead, hour });
   }
   const buckets = [[0, 30], [30, 60], [60, 120], [120, 241]];
   const summarize = (list) => {
@@ -141,8 +155,9 @@ function verify(fc, obs) {
     const bs_clim = base * (1 - base);
     return { n, brier: r3(brier), base_rate: r3(base), skill_vs_climatology: bs_clim > 0 ? r3(1 - brier / bs_clim) : null };
   };
-  const out = { generated: new Date().toISOString(), lat: LAT, lon: LON, truth: 'radar over the farm (any wet 10-min frame inside the 15-min slot)', components: {} };
-  for (const k of ['p', 'p_radar', 'p_model']) {
+  const out = { generated: new Date().toISOString(), lat: LAT, lon: LON, truth: 'radar over the farm (any wet 10-min frame inside the 15-min slot)',
+    component_notes: { p: 'the 2.4 blend, as logged', p_app: 'what the app shows since 2.5.0 (Core.mix + growth + pop-up floor), rebuilt from the logged columns' }, components: {} };
+  for (const k of ['p', 'p_radar', 'p_model', 'p_app']) {
     const L = pairs.filter(x => x.k === k);
     const rel = [];
     for (let b = 0; b < 10; b++) { const s = L.filter(x => Math.min(9, Math.floor(x.p * 10)) === b);
@@ -233,7 +248,7 @@ export async function run() {
     const r = radar && t + radarAge < 125 ? Core.radarProb(radar.last.mask, W, H, px, py, radar.vx, radar.vy, t + radarAge, radar.conf) : null;
     slots.push({ t: Math.max(0, t), tSec, radar: r, model: models ? modelProbAt(models, tSec) : null });
   }
-  const blended = Core.blend(slots);
+  const blended = Core.blendV1(slots);   // `p` keeps the 2.4 meaning; verify() rebuilds what the app shows as p_app
   appendCSV(path.join(DATA, 'forecasts.csv'), ['issued', 'target', 'lead_min', 'p', 'p_radar', 'p_model', 'motion', 'motion_conf', 'radar_age_min'],
     blended.filter(s => s.p != null).map(s => ({ issued: iso(now), target: iso(s.tSec), lead_min: s.t, p: r3(s.p), p_radar: r3(s.radar), p_model: r3(s.model),
       motion: radar ? radar.source : 'none', motion_conf: radar ? r3(radar.conf) : '', radar_age_min: radar ? Math.round(radarAge) : '' })));
@@ -272,7 +287,7 @@ export async function run() {
   })).filter(r => !seen.has(r.frame_time)).sort((a, b) => a.frame_time.localeCompare(b.frame_time)));
 
   // 3. scores
-  const v = verify(readCSV(path.join(DATA, 'forecasts.csv')), readCSV(obsFile));
+  const v = verify(readCSV(path.join(DATA, 'forecasts.csv')), readCSV(obsFile), readCSV(path.join(DATA, 'trend.csv')), readCSV(path.join(DATA, 'popup.csv')));
   const reports = await loadReports().catch(e => { console.error('reports:', e.message); return null; });
   if (reports) {
     const sr = scoreReports(reports, readCSV(path.join(DATA, 'forecasts.csv')), readCSV(obsFile));
