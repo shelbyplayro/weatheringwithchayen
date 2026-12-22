@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- version: bump both lines on every release; the page compares its own number with the one on the server -->
-<meta name="app-version" content="2.6.1">
-<meta name="app-notes" content="ดูฝนแม่นขึ้น: ตัวเลขใหญ่คือโอกาสที่ฝนจะมาสักครั้งใน 4 ชั่วโมง และบอกเวลาฝนมาตรงขึ้น · ช่วงคริสต์มาสมีไฟประดับ น้องสองตัวใส่หมวกแล้วนะ ลองแตะดูสิ">
+<meta name="app-version" content="2.6.2">
+<meta name="app-notes" content="ดูฝนแม่นขึ้น: ตัวเลขใหญ่คือโอกาสที่ฝนจะมาสักครั้งใน 4 ชั่วโมง และบอกเวลาฝนมาตรงขึ้น · ช่วงคริสต์มาสหิมะตกทั้งหน้า น้องสองตัวใส่หมวกแล้วนะ ลองแตะดูสิ (ปิดหิมะได้ที่ปุ่มเกล็ดหิมะด้านบน)">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ฝนจะตกไหมชาเย็น</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.5.1">
@@ -495,13 +495,24 @@ footer{font-size:.75rem}
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 18' preserveAspectRatio='none'%3E%3Cpath d='M4 11C0 5 8 3 18 4C40 0 66 3 92 2C130 0 170 3 206 1C240 0 280 3 302 3C314 2 320 6 316 11C312 16 304 14 300 11C296 9 290 10 287 13C283 18 274 17 271 12C268 9 256 9 250 10C244 11 242 16 235 15C228 15 228 10 220 9C204 8 190 9 184 11C180 17 170 17 167 11C160 8 136 9 130 10C126 14 118 14 115 10C104 8 92 9 88 12C84 18 74 17 71 11C62 8 48 9 42 11C38 16 30 15 27 11C20 10 8 17 4 11Z' fill='%23fff'/%3E%3Cpath d='M22 5C90 3 240 3 300 5' fill='none' stroke='%23dfeaf6' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .xflakes{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
 .xflakes svg{position:absolute;top:-24px;opacity:0}
+.snow{--ice:#86b9e6;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.snow svg{position:absolute;top:-24px;opacity:0;color:var(--ice)}
+@media (prefers-color-scheme:dark){.snow{--ice:#dcebff}}
+[data-season="xmas"] .mapbox{z-index:5} /* the radar picture stays clear: blue there means rain */
+#snowBtn{display:none}
+@media (max-width:350px){[data-season="xmas"] .top{gap:6px}[data-season="xmas"] .topbtns{gap:4px}[data-season="xmas"] .top h1{font-size:1rem;white-space:nowrap}}
+#snowBtn[aria-pressed="false"]{color:var(--muted)}
+#snowBtn[aria-pressed="true"] .off{display:none}
 @media (prefers-reduced-motion:no-preference){
   .xlights.on .glow{animation:xglow .7s ease-in-out var(--d,0s) 6 alternate}
   .xflakes svg{animation:xfall var(--t,2.6s) linear var(--d,0s) both}
+  .snow svg{opacity:var(--o,.8);animation:xsnow var(--t,12s) linear var(--d,0s) infinite}
+  [data-season="xmas"] #snowBtn{display:grid}
   .hat.hop .hop-g{animation:xhop .5s ease-out 2}
 }
 @keyframes xglow{from{opacity:.3}to{opacity:.95}}
 @keyframes xfall{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate3d(var(--x,10px),var(--h,480px),0) rotate(200deg);opacity:0}}
+@keyframes xsnow{0%{transform:translate3d(0,0,0)}25%{transform:translate3d(var(--x),calc(25vh + 12px),0) rotate(45deg)}50%{transform:translate3d(0,calc(50vh + 24px),0) rotate(90deg)}75%{transform:translate3d(calc(-1*var(--x)),calc(75vh + 36px),0) rotate(135deg)}100%{transform:translate3d(0,calc(100vh + 48px),0) rotate(180deg)}}
 @keyframes xhop{0%,100%{transform:none}40%{transform:translateY(-6px)}}
 </style>
 </head>
@@ -518,6 +529,9 @@ footer{font-size:.75rem}
       <div class="place" id="coords">อ.คีรีรัฐนิคม จ.สุราษฎร์ธานี</div>
     </div>
     <div class="topbtns">
+    <button class="iconbtn" id="snowBtn" type="button" aria-label="หิมะตก" title="หิมะตก" aria-pressed="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3"/><path class="off" d="M4 20L20 4" stroke-width="3"/></svg>
+    </button>
     <button class="iconbtn" id="save" type="button" aria-label="เซฟรูปชาเย็น" title="เซฟรูปชาเย็น" disabled>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
     </button>
@@ -1153,8 +1167,20 @@ if (typeof window !== 'undefined') (() => {
     }
     return out.join('');
   }
-  // Tap a friend: a short hello, a hop of the hat, and a few seconds of snowflakes and stars. Nothing keeps falling
-  // afterwards; on a rain app, things coming down from the sky should mean rain.
+  const FLAKE = 'M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3';
+  // Snow over the whole page: slow and swaying so it never reads as rain. The header button stops it and the choice is
+  // remembered; the share picture follows the same switch.
+  let snowOn = XMAS; try { if (localStorage.getItem('chayen-snow') === '0') snowOn = false; } catch (e) {}
+  function setSnow(on) {
+    snowOn = on; $('snowBtn').setAttribute('aria-pressed', on); document.querySelector('.snow')?.remove(); if (!on) return;
+    const box = document.createElement('div'); box.className = 'snow'; box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = Array.from({ length: 30 }, (_, i) => {
+      const arm = i % 5 < 2, z = arm ? 12 + (i * 5) % 9 : 5 + (i * 3) % 5, t = (arm ? 11 : 14) + (i * 7) % 6, st = `left:${((i * 75.49) % 100 * 0.97).toFixed(1)}%;width:${z}px;--t:${t}s;--d:-${((i * 0.5698) % 1 * t).toFixed(1)}s;--x:${(i % 2 ? 1 : -1) * (8 + (i * 5) % 13)}px;--o:${arm ? 0.7 : 0.55}`;
+      return `<svg viewBox="0 0 24 24" style="${st}">` + (arm ? `<path d="${FLAKE}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>` : '<circle cx="12" cy="12" r="11" fill="currentColor"/>') + '</svg>';
+    }).join('');
+    document.body.appendChild(box);
+  }
+  // Tap a friend: a short hello, a hop of the hat, and a few seconds of extra snowflakes and stars.
   const HELLO = BKK.getUTCDate() <= 26
     ? { dog: ['สุขสันต์วันคริสต์มาส', 'โฮ่ โฮ่ โฮ่ง!', 'ขอขนมเป็นของขวัญ'], wdog: ['เมอร์รี่คริสต์มาส', 'โฮ่งเบลล์ โฮ่งเบลล์ ♪', 'แขวนถุงเท้ารอแล้ว'] }
     : { dog: ['สวัสดีปีใหม่', 'โฮ่ โฮ่ โฮ่ง!', 'ปีใหม่ขอขนมเยอะ ๆ'], wdog: ['สุขสันต์ปีใหม่', 'โฮ่งเบลล์ โฮ่งเบลล์ ♪', 'ปีหน้าก็ดูลมให้นะ'] };
@@ -1171,7 +1197,7 @@ if (typeof window !== 'undefined') (() => {
     const night = hero.classList.contains('night') || matchMedia('(prefers-color-scheme: dark)').matches, ice = night ? '#dcebff' : '#7db6ea';
     box.innerHTML = Array.from({ length: 20 }, (_, i) => {
       const r = (i * 0.618) % 1, z = 12 + (i * 7) % 9, st = `left:${Math.round(r * 94)}%;width:${z}px;--t:${(2 + (i % 5) * 0.25).toFixed(2)}s;--d:${((i * 0.37) % 0.8).toFixed(2)}s;--x:${(i % 2 ? 1 : -1) * (8 + i % 14)}px;--h:${hero.offsetHeight + 30}px`;
-      return i % 4 ? `<svg viewBox="0 0 24 24" style="${st}" fill="none" stroke="${ice}" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>`
+      return i % 4 ? `<svg viewBox="0 0 24 24" style="${st}" fill="none" stroke="${ice}" stroke-width="2.4" stroke-linecap="round"><path d="${FLAKE}"/></svg>`
         : `<svg viewBox="0 0 24 24" style="${st}" fill="#ffc83d"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8L2.2 9.1l6.9-.8Z"/></svg>`;
     }).join('');
     hero.appendChild(box); setTimeout(() => box.remove(), 4200);
@@ -1179,6 +1205,7 @@ if (typeof window !== 'undefined') (() => {
   if (XMAS) {
     document.documentElement.dataset.season = 'xmas';
     const lights = $('xlights'); lights.innerHTML = lightsShape('#8b97a8'); lights.removeAttribute('hidden'); lights.classList.add('on');
+    setSnow(snowOn); $('snowBtn').addEventListener('click', () => { setSnow(!snowOn); try { localStorage.setItem('chayen-snow', snowOn ? '1' : '0'); } catch (e) {} });
     for (const [id, name] of [['dog', 'ชาเย็น'], ['wdog', 'ชานม']]) {
       const d = $(id); d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', 'ทักทาย' + name);
       d.addEventListener('click', () => cheer(id));
@@ -1738,9 +1765,19 @@ if (typeof window !== 'undefined') (() => {
     const H2 = Math.round(py2 + 110 + xh), c = document.createElement('canvas'); c.width = W2; c.height = H2; const k = c.getContext('2d');
     const bg = S.night ? ['#1c2547', '#3a4a80'] : (CARD_BG[S.mood] || CARD_BG.idle), grd = k.createLinearGradient(0, 0, 0, H2);
     grd.addColorStop(0, bg[0]); grd.addColorStop(1, bg[1]); k.fillStyle = grd; k.fillRect(0, 0, W2, H2);
+    // drawn under the text and pictures, so nothing gets harder to read; white outside the sheet, blue on it
+    const snow = (col, alpha) => {
+      if (!snowOn) return; const arms = new Path2D(FLAKE); k.save(); k.strokeStyle = k.fillStyle = col; k.globalAlpha = alpha; k.lineCap = 'round'; k.lineWidth = 2.2;
+      for (let i = 0, n = Math.round(H2 / 20); i < n; i++) {
+        const x = (i * 0.7549 + 0.02) % 1 * W2, y = (i * 0.5698 + 0.03) % 1 * (H2 - 90), arm = i % 5 < 2, z = arm ? 26 + (i * 7) % 20 : 5 + (i * 3) % 6;
+        k.save(); k.translate(x, y); if (arm) { k.rotate(i); k.scale(z / 24, z / 24); k.translate(-12, -12); k.stroke(arms); } else { k.beginPath(); k.arc(0, 0, z, 0, 7); k.fill(); } k.restore();
+      }
+      k.restore();
+    };
+    snow('#fff', 0.95);
     k.fillStyle = '#fff'; k.shadowColor = 'rgba(30,50,80,.12)'; k.shadowBlur = 40; k.shadowOffsetY = 12;
     rr(k, 50, 50, W2 - 100, H2 - 140, 60); k.fill(); k.shadowColor = 'transparent'; k.shadowBlur = 0; k.shadowOffsetY = 0;
-    if (lights) { k.save(); rr(k, 50, 50, W2 - 100, H2 - 140, 60); k.clip(); k.drawImage(lights, 50, 48, 980, 88); k.restore(); }
+    if (XMAS) { k.save(); rr(k, 50, 50, W2 - 100, H2 - 140, 60); k.clip(); snow('#a3cdf0', 0.8); if (lights) k.drawImage(lights, 50, 48, 980, 88); k.restore(); }
     k.drawImage(c1, 0, xh);
     k.textAlign = 'center'; k.font = `400 22px ${F}`; k.fillStyle = S.night ? 'rgba(235,240,255,.7)' : 'rgba(29,39,51,.55)';
     k.fillText('ข้อมูล RainViewer · Open-Meteo' + (rad && basemapClean ? ' · แผนที่ © OpenStreetMap' : ''), W2 / 2, H2 - 40);
