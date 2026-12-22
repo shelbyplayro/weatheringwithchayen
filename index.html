@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- version: bump both lines on every release; the page compares its own number with the one on the server -->
-<meta name="app-version" content="2.5.1">
-<meta name="app-notes" content="ไอคอนแอปใหม่: ชาเย็นกับชานมนั่งหลบฝนใต้ใบบัวด้วยกัน (ถ้าเพิ่มลงหน้าจอโฮมไว้แล้ว ลบแล้วเพิ่มใหม่เพื่อให้ไอคอนเปลี่ยน)">
+<meta name="app-version" content="2.6.0">
+<meta name="app-notes" content="ดูฝนแม่นขึ้น: ตัวเลขใหญ่คือโอกาสที่ฝนจะมาสักครั้งใน 4 ชั่วโมง และบอกเวลาฝนมาตรงขึ้น · ช่วงคริสต์มาสมีไฟประดับ ลองแตะชาเย็นหรือชานมดูสิ">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ฝนจะตกไหมชาเย็น</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.5.1">
@@ -310,7 +310,7 @@ footer a{color:inherit}
 /* ================= preview skin: one scene, pictures first ================= */
 .wrap{gap:14px}
 .card{padding:16px;border-radius:26px}
-.hero{gap:10px;padding:20px 12px 14px;overflow:hidden;
+.hero{gap:10px;padding:20px 12px 14px;overflow:hidden;position:relative;
   background:linear-gradient(180deg,color-mix(in srgb,var(--sky,#9aa7b8) 26%,var(--surface)) 0%,var(--surface) 62%)}
 .hero[data-mood="dry"]{--sky:#ffcf3f} .hero[data-mood="maybe"]{--sky:#ff9d5c} .hero[data-mood="soon"],.hero[data-mood="wet"]{--sky:#58a6ff}
 .hero.night{background:linear-gradient(180deg,#1a2244 0%,#34437c 100%)}
@@ -481,6 +481,28 @@ footer{font-size:.75rem}
 .hero{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px)}
 .stat i{white-space:nowrap}
 @media (max-width:360px){.stat{padding:4px 11px 5px}.stat b{font-size:1.45rem}}
+/* ---- Christmas dress-up (15–31 Dec, data-season set by script): lights, hats, snow on the banner ---- */
+.xlights{position:absolute;top:env(safe-area-inset-top,0px);left:0;width:100%;height:auto;pointer-events:none}
+.xlights .glow{opacity:.3}
+.duo .chaiyen-stage{position:relative}
+[data-season="xmas"] .duo{margin-top:2px}
+[data-season="xmas"] .duo .chaiyen-stage:has(.hat){margin-top:12px}
+[data-season="xmas"] .duo .chaiyen-stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[data-season="xmas"] .duo .chaiyen-stage:focus-visible{outline:3px solid var(--tea);outline-offset:2px;border-radius:20px}
+.chaiyen-stage .hat{position:absolute;inset:0;overflow:visible}
+[data-season="xmas"] .sky{transform:translateY(20px) scale(.84);transform-origin:50% 0}
+[data-season="xmas"] .headline::before{content:"";position:absolute;left:124px;right:12px;top:-6px;height:18px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 18' preserveAspectRatio='none'%3E%3Cpath d='M4 11C0 5 8 3 18 4C40 0 66 3 92 2C130 0 170 3 206 1C240 0 280 3 302 3C314 2 320 6 316 11C312 16 304 14 300 11C296 9 290 10 287 13C283 18 274 17 271 12C268 9 256 9 250 10C244 11 242 16 235 15C228 15 228 10 220 9C204 8 190 9 184 11C180 17 170 17 167 11C160 8 136 9 130 10C126 14 118 14 115 10C104 8 92 9 88 12C84 18 74 17 71 11C62 8 48 9 42 11C38 16 30 15 27 11C20 10 8 17 4 11Z' fill='%23fff'/%3E%3Cpath d='M22 5C90 3 240 3 300 5' fill='none' stroke='%23dfeaf6' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.xflakes{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.xflakes svg{position:absolute;top:-24px;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .xlights.on .glow{animation:xglow .7s ease-in-out var(--d,0s) 6 alternate}
+  .xflakes svg{animation:xfall var(--t,2.6s) linear var(--d,0s) both}
+  .hat.hop .hop-g{animation:xhop .5s ease-out 2}
+}
+@keyframes xglow{from{opacity:.3}to{opacity:.95}}
+@keyframes xfall{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate3d(var(--x,10px),var(--h,480px),0) rotate(200deg);opacity:0}}
+@keyframes xhop{0%,100%{transform:none}40%{transform:translateY(-6px)}}
 </style>
 </head>
 <body>
@@ -489,6 +511,7 @@ footer{font-size:.75rem}
 </svg>
 <div class="wrap">
   <svg class="sky" viewBox="0 0 400 110" aria-hidden="true"><g class="s-dry"><circle cx="338" cy="46" r="20" fill="#ffd45e"/><g stroke="#ffd45e" stroke-width="3.5" stroke-linecap="round"><path d="M338 14v-7M366 24l5-5M376 46h7M310 24l-5-5"/></g><path transform="translate(292 44) scale(1)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#fff" opacity="1"/><path transform="translate(190 18) scale(0.62)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#fff" opacity="0.9"/><path transform="translate(34 34) scale(0.55)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#fff" opacity="0.8"/></g><g class="s-maybe"><circle cx="338" cy="46" r="20" fill="#ffd45e"/><g stroke="#ffd45e" stroke-width="3.5" stroke-linecap="round"><path d="M338 14v-7M366 24l5-5M376 46h7M310 24l-5-5"/></g><path transform="translate(276 34) scale(1.35)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#fff" opacity="1"/><path transform="translate(170 20) scale(0.8)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#e9eef5" opacity="1"/><path transform="translate(30 36) scale(0.6)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#fff" opacity="0.85"/></g><g class="s-wet"><path transform="translate(268 22) scale(1.4)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#c3cedd" opacity="1"/><path transform="translate(150 14) scale(1)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#d5dde8" opacity="1"/><path transform="translate(28 30) scale(0.75)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#dfe5ee" opacity="1"/><g stroke="#5aa2e8" stroke-width="3" stroke-linecap="round"><path d="M292 78l-4 10M312 78l-4 10M332 78l-4 10M172 56l-3 8M190 56l-3 8M48 66l-3 7"/></g></g><g class="s-night"><path d="M342 20a22 22 0 1 0 18 34 18 18 0 1 1-18-34Z" fill="#f2c94c"/><g fill="#f2c94c"><circle cx="286" cy="30" r="2.2"/><circle cx="232" cy="58" r="1.6"/><circle cx="170" cy="24" r="2"/><circle cx="96" cy="50" r="1.6"/><circle cx="40" cy="22" r="2"/></g></g><g class="s-nightwet"><path d="M342 16a20 20 0 1 0 16 31 16 16 0 1 1-16-31Z" fill="#f2c94c"/><path transform="translate(262 34) scale(1.3)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#aab6cc" opacity="1"/><path transform="translate(140 18) scale(0.9)" d="M10 30a14 14 0 0 1 3-27 19 19 0 0 1 36 4 12 12 0 0 1 2 23Z" fill="#bcc6d8" opacity="1"/><g stroke="#7fb4ee" stroke-width="3" stroke-linecap="round"><path d="M284 86l-4 10M304 86l-4 10M324 86l-4 10M160 56l-3 8M178 56l-3 8"/></g><g fill="#f2c94c"><circle cx="60" cy="30" r="2"/><circle cx="100" cy="60" r="1.6"/></g></g></svg>
+  <svg class="xlights" id="xlights" viewBox="0 0 400 36" aria-hidden="true" hidden></svg>
   <div class="top">
     <div>
       <h1>ฝนจะตกไหม<span>ชาเย็น</span></h1>
@@ -865,7 +888,9 @@ const Core = (() => {
       const sure = all >= P_SURE && !(radarClear && first.t > 60), when = first.t <= 15 ? 'ในไม่ถึง 15 นาที' : `ในอีกราว ${fmtLead(first.t)}`;
       return { cls: 'soon', text: (sure ? 'ฝนมาแน่ ' : 'ฝนน่าจะมา') + when, sub: `โอกาสฝน ${pc(all)} มากสุดช่วง ${max.label}`, first };
     }
-    if (all >= P_MAYBE) return { cls: 'maybe', text: `มีลุ้นฝนช่วง ${max.label}`, sub: `โอกาสฝน ${pc(all)} ยังไม่แน่` };
+    // name a time only if some hour box also says "maybe"; otherwise the headline would point at an hour shown as dry
+    const hourly = [0, 4, 8, 12].some(i => (anyRain(slots.slice(i, i + 4), ANY_HOUR) || 0) >= P_MAYBE);
+    if (all >= P_MAYBE) return { cls: 'maybe', text: hourly ? `มีลุ้นฝนช่วง ${max.label}` : '4 ชั่วโมงนี้มีลุ้นฝน', sub: `โอกาสฝน ${pc(all)} ยังไม่แน่` };
     return { cls: 'dry', text: '4 ชั่วโมงนี้ฝนไม่น่ามา', sub: `โอกาสฝน ${pc(all)} มากสุดช่วง ${max.label}` };
   }
   function fmtLead(t) { if (t < 60) return `${t} นาที`; const h = Math.floor(t / 60), m = t % 60; return m ? `${h} ชม. ${m} นาที` : `${h} ชั่วโมง`; }
@@ -1101,6 +1126,67 @@ if (typeof window !== 'undefined') (() => {
     return `<svg class="ic" viewBox="0 0 32 32"><circle cx="16" cy="16" r="7" style="fill:#ffc93c"/>${[0,60,120,180,240,300].map(a => { const r = a * Math.PI / 180; return `<line x1="${16 + Math.cos(r) * 10}" y1="${16 + Math.sin(r) * 10}" x2="${16 + Math.cos(r) * 13.5}" y2="${16 + Math.sin(r) * 13.5}" stroke="#ffb000" stroke-width="2.4" stroke-linecap="round"/>`; }).join('')}</svg>`;
   }
   const MOOD_TAG = { dry: 'ฟ้าเปิด ออกไปได้', maybe: 'ลุ้นหน่อย พกร่มไว้', wet: 'ฝนมาแล้ว เย้!', idle: 'กำลังดมกลิ่นฝน…' };
+  /* ---------- Christmas dress-up: 15–31 Dec Thai time, comes and goes by itself. ?xmas=1 / ?xmas=0 to preview ---------- */
+  const BKK = new Date(Date.now() + 7 * 3600e3), XMAS = qs.has('xmas') ? qs.get('xmas') !== '0' : BKK.getUTCMonth() === 11 && BKK.getUTCDate() >= 15;
+  // Hats stay off until the owner has checked them on every picture; ?hats=1 shows them.
+  const HATS = XMAS && qs.get('hats') === '1';
+  // Where the hat sits on each picture: [x, y, turn, width], x / y / width in % of the picture, y = middle of the brim.
+  // A new picture needs a line here; without one it simply has no hat.
+  const HATS_A = [[57.5,17,-3,25],[46,19,14,19],[36.5,38.5,-3,21],[47,15.5,0,27],[50.5,23,-14,23],[38,50.5,-3,23],[41,25,-18,20],[47,14.5,-4,24],[54,20,20,21],[47,17,-8,25],[46,14,0,29],[46,47,4,21],
+    [51.5,20.5,14,18],[41,47.5,8,20],[42,38,-3,21],[32.5,51,-2,18],[35.5,45,5,21],[45,38,5,23],[42,20.5,-8,23],[53,27,10,21],[38,15,0,25],[43,11,-35,20],[47,29,-3,22],[46.5,20,-12,18],
+    [55.5,31.5,-14,17],[40.5,36,8,16],[54,19,18,17],[24,37.5,-2,14],[45,47.5,-14,16],[38.5,22.5,-16,14]];
+  const HATS_B = {approach:[56,16.5,-5,24],away:[39,51.5,9,20],calm:[60,14,0,26],gust:[29,59,-6,19],leave:[64,12,-6,21],light:[52,9.5,-8,21],n_rain:[63,8.5,-4,18],n_sleep:[32,51,-8,20],n_wrap:[56,35,8,19],n_zz:[41,59,-4,20],
+    nodata:[46,14.5,-3,24],pinwheel:[47,26.5,-5,23],run:[64,48,-2,15],shelter:[50,43.5,2,22],sniff:[59,8.5,-6,21],strong:[27,18,-8,21],unsure:[50,19.5,-9,22]};
+  const HAT_RED = ['#e2453f', '#b92f2f'], HAT_GREEN = ['#3f9d5f', '#2c7a47'];
+  function hatShape(at, col) { // drawn with a 100-wide brim centred on 0,0
+    const [x, y, turn, w] = at, k = w / 100;
+    return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})" stroke="#5b3524" stroke-width="4.5" stroke-linejoin="round"><path d="M-41 -4C-40 -40 -20 -78 12 -83C36 -86 55 -70 60 -44C50 -52 40 -52 35 -45C39 -34 42 -18 42 -4Z" fill="${col[0]}"/><path d="M12 -5C20 -28 22 -48 14 -66C26 -62 33 -54 35 -45C39 -34 42 -18 42 -5Z" fill="${col[1]}" stroke="none"/><path d="M-48 3C-57 -7 -47 -19 -36 -14C-13 -21 13 -21 36 -14C47 -19 57 -7 48 3C55 13 43 21 34 14C12 8 -12 8 -34 14C-43 21 -55 13 -48 3Z" fill="#fff"/><circle cx="61" cy="-37" r="14" fill="#fff"/></g>`;
+  }
+  // same box and same animation class as the picture under it, so the two move as one
+  const hat = (at, col, anim) => (HATS && at ? `<svg class="chaiyen-art hat anim-${anim}" viewBox="0 0 100 100" aria-hidden="true"><g class="hop-g">${hatShape(at, col)}</g></svg>` : '');
+  function lightsShape(wire) {
+    const COL = ['#ef5a4f', '#ffc83d', '#4fb06d', '#4d9be6', '#f58bb0'], out = []; let n = 0;
+    for (let s = 0; s < 3; s++) {
+      const x0 = s * 400 / 3, w = 400 / 3; out.push(`<path d="M${x0} 1Q${x0 + w / 2} 33 ${x0 + w} 1" fill="none" stroke="${wire}" stroke-width="1.6"/>`);
+      for (const t of [0.2, 0.5, 0.8]) {
+        const x = x0 + w * t, y = 1 + 64 * t * (1 - t), c = COL[n % COL.length];
+        out.push(`<circle class="glow" style="--d:${(n % 3) * 0.2}s" cx="${x}" cy="${y + 7}" r="8.5" fill="${c}" opacity=".3"/><rect x="${x - 2}" y="${y - 1}" width="4" height="4" rx="1" fill="${wire}"/><path d="M${x - 3.4} ${y + 6}a3.6 3.6 0 0 1 6.8 0C${x + 3.4} ${y + 9} ${x + 1.4} ${y + 12} ${x} ${y + 13}C${x - 1.4} ${y + 12} ${x - 3.4} ${y + 9} ${x - 3.4} ${y + 6}Z" fill="${c}"/>`); n++;
+      }
+    }
+    return out.join('');
+  }
+  // Tap a friend: a short hello, a hop of the hat, and a few seconds of snowflakes and stars. Nothing keeps falling
+  // afterwards; on a rain app, things coming down from the sky should mean rain.
+  const HELLO = BKK.getUTCDate() <= 26
+    ? { dog: ['สุขสันต์วันคริสต์มาส', 'โฮ่ โฮ่ โฮ่ง!', 'ขอขนมเป็นของขวัญ'], wdog: ['เมอร์รี่คริสต์มาส', 'โฮ่งเบลล์ โฮ่งเบลล์ ♪', 'แขวนถุงเท้ารอแล้ว'] }
+    : { dog: ['สวัสดีปีใหม่', 'โฮ่ โฮ่ โฮ่ง!', 'ปีใหม่ขอขนมเยอะ ๆ'], wdog: ['สุขสันต์ปีใหม่', 'โฮ่งเบลล์ โฮ่งเบลล์ ♪', 'ปีหน้าก็ดูลมให้นะ'] };
+  const cheers = { dog: 0, wdog: 0 };
+  function cheer(id) {
+    const say = $(id === 'dog' ? 'mood' : 'wmood'), old = say.dataset.old ?? say.textContent, hi = HELLO[id][cheers[id]++ % HELLO[id].length];
+    say.dataset.old = old; say.style.minHeight = say.style.minHeight || say.offsetHeight + 'px'; say.textContent = hi;
+    clearTimeout(say.t); say.t = setTimeout(() => { if (say.textContent === hi) say.textContent = say.dataset.old; delete say.dataset.old; say.style.minHeight = ''; }, 2600);
+    const lights = $('xlights'); lights.classList.remove('on'); void lights.getBoundingClientRect(); lights.classList.add('on');
+    const h = $(id).querySelector('.hat'); if (h) { h.classList.remove('hop'); void h.getBoundingClientRect(); h.classList.add('hop'); }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const hero = document.querySelector('.hero'), box = document.createElement('div'); box.className = 'xflakes'; box.setAttribute('aria-hidden', 'true');
+    hero.querySelectorAll('.xflakes').forEach(b => b.remove());
+    const night = hero.classList.contains('night') || matchMedia('(prefers-color-scheme: dark)').matches, ice = night ? '#dcebff' : '#7db6ea';
+    box.innerHTML = Array.from({ length: 20 }, (_, i) => {
+      const r = (i * 0.618) % 1, z = 12 + (i * 7) % 9, st = `left:${Math.round(r * 94)}%;width:${z}px;--t:${(2 + (i % 5) * 0.25).toFixed(2)}s;--d:${((i * 0.37) % 0.8).toFixed(2)}s;--x:${(i % 2 ? 1 : -1) * (8 + i % 14)}px;--h:${hero.offsetHeight + 30}px`;
+      return i % 4 ? `<svg viewBox="0 0 24 24" style="${st}" fill="none" stroke="${ice}" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>`
+        : `<svg viewBox="0 0 24 24" style="${st}" fill="#ffc83d"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8L2.2 9.1l6.9-.8Z"/></svg>`;
+    }).join('');
+    hero.appendChild(box); setTimeout(() => box.remove(), 4200);
+  }
+  if (XMAS) {
+    document.documentElement.dataset.season = 'xmas';
+    const lights = $('xlights'); lights.innerHTML = lightsShape('#8b97a8'); lights.removeAttribute('hidden'); lights.classList.add('on');
+    for (const [id, name] of [['dog', 'ชาเย็น'], ['wdog', 'ชานม']]) {
+      const d = $(id); d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', 'ทักทาย' + name);
+      d.addEventListener('click', () => cheer(id));
+      d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cheer(id); } });
+    }
+  }
   function setMood(m, now, poseIdx = 0, cap = null, night = false) {
     const book = night ? NPOSES : POSES;
     const list = book[m] || book.idle;
@@ -1109,8 +1195,8 @@ if (typeof window !== 'undefined') (() => {
     const anim = CHAIYEN_POSE_ANIM[pose] || 'curious';
     const dog = $('dog');
     dog.className = 'chaiyen-stage pose-' + pose + ' mood-' + m;
-    dog.innerHTML = `<img class="chaiyen-art anim-${anim}" src="${CHAIYEN_STICKERS[stickerIndex]}" alt="ชาเย็น ท่าทาง${pose}" title="${pose}" data-pose="${pose}" draggable="false">`;
-    $('mood').className = 'mood ' + m;
+    dog.innerHTML = `<img class="chaiyen-art anim-${anim}" src="${CHAIYEN_STICKERS[stickerIndex]}" alt="ชาเย็น ท่าทาง${pose}" title="${pose}" data-pose="${pose}" draggable="false">` + hat(HATS_A[stickerIndex], HAT_RED, anim);
+    delete $('mood').dataset.old; $('mood').className = 'mood ' + m;
     $('mood').textContent = cap || (now ? (night ? 'ฟังเสียงฝน หลับสบาย' : 'เปียกแล้ว สนุกจัง') : (night ? NPOSES[m] || NPOSES.idle : POSES[m] || POSES.idle)[0].cap);
     document.querySelector('.hero').classList.toggle('night', night);
     document.querySelector('.hero').dataset.mood = m;
@@ -1149,9 +1235,9 @@ if (typeof window !== 'undefined') (() => {
   function setWind(st) {
     const box = $('wdog'), src = CHAONM_STICKERS[st ? st.pose : 'sniff'];
     box.className = 'chaiyen-stage' + (st ? ' pose-' + st.pose : '');
-    box.innerHTML = src ? `<img class="chaiyen-art anim-${CHAONM_ANIM[st ? st.pose : 'sniff'] || 'curious'}" src="${src}" alt="ชานม" data-pose="${st ? st.pose : 'loading'}" draggable="false">`
+    box.innerHTML = src ? `<img class="chaiyen-art anim-${CHAONM_ANIM[st ? st.pose : 'sniff'] || 'curious'}" src="${src}" alt="ชานม" data-pose="${st ? st.pose : 'loading'}" draggable="false">` + hat(HATS_B[st ? st.pose : 'sniff'], HAT_GREEN, CHAONM_ANIM[st ? st.pose : 'sniff'] || 'curious')
       : '';
-    const w = $('wmood'); w.className = 'mood ' + (st ? st.mood : 'idle'); w.textContent = st ? st.cap : 'กำลังสูดลม…';
+    const w = $('wmood'); delete w.dataset.old; w.className = 'mood ' + (st ? st.mood : 'idle'); w.textContent = st ? st.cap : 'กำลังสูดลม…';
     { const wm = st && /^(ลม\S*) (\d+) กม\.\/ชม\.$/.exec(st.head);
       $('whead').innerHTML = wm ? `<span class="stat wind">${st.from != null ? ARROW(Math.round((st.from + 180) % 360)) : ''}<b>${wm[2]}</b><i>กม./ชม.</i></span><span class="cap">${wm[1]}</span>`
         : `<span class="stat wind calm"><b>${st ? st.head : ''}</b></span>`; }
@@ -1316,7 +1402,7 @@ if (typeof window !== 'undefined') (() => {
     if (!m) { el.textContent = text || ''; return; }
     const p = +m[1] / 100, peak = /ช่วง (\d\d:\d\d)/.exec(text), range = /^(\d\d:\d\d)–(\d\d:\d\d)/.exec(text);
     const cap2 = /ยังไม่แน่/.test(text) ? 'ยังไม่แน่' : peak ? `มากสุด ${peak[1]}` : '';
-    el.innerHTML = `<span class="stat ${level(p)}"><b>${m[1]}</b><i>%</i></span><span class="cap">โอกาสฝน</span>` + (cap2 ? `<span class="cap">${cap2}</span>` : '');
+    el.innerHTML = `<span class="stat ${level(p)}"><b>${m[1]}</b><i>%</i></span><span class="cap">${range ? 'โอกาสฝน' : 'โอกาสฝนใน 4 ชม.'}</span>` + (cap2 ? `<span class="cap">${cap2}</span>` : '');
   }
   function markChips() { document.querySelectorAll('#hours .hour').forEach((b, i) => b.setAttribute('aria-pressed', state.sel === i ? 'true' : 'false')); }
   // on a phone the hour chips sit below the answer card; bring the card back so the change is seen
@@ -1581,10 +1667,14 @@ if (typeof window !== 'undefined') (() => {
     const dogB = await loadImg(CHAONM_STICKERS[WS ? WS.pose : 'sniff'] || CHAONM_STICKERS.unsure, false);
     const pm = /(\d+)%/.exec(S.sub || ''), peak = /ช่วง (\d\d:\d\d)/.exec(S.sub || ''), range = /^(\d\d:\d\d)–(\d\d:\d\d)/.exec(S.sub || '');
     const wm = WS && /^(ลม\S*) (\d+) กม\.\/ชม\.$/.exec(WS.head);
+    const svgImg = (vb, w, h, body) => loadImg('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}">${body}</svg>`), false).catch(() => null);
+    const hatA = HATS ? HATS_A[chaiyenStickerIndex(S.mood, S.pose || 0, !!S.night)] : null, hatB = HATS ? HATS_B[WS ? WS.pose : 'sniff'] : null;
+    const hats = [hatA && await svgImg('0 -20 100 120', 360, 432, hatShape(hatA, HAT_RED)), hatB && await svgImg('0 -20 100 120', 360, 432, hatShape(hatB, HAT_GREEN))];
+    const lights = XMAS ? await svgImg('0 0 400 36', 980, 88, lightsShape('#8b97a8')) : null, hatGap = HATS ? 26 : 0, xh = lights ? 50 : 0;
     const friends = [
       { name: 'ชาเย็น', role: 'ดูฝน', img: dogA, tag: S.tag, pal: PASTEL[S.mood] || PASTEL.idle,
         num: pm ? pm[1] : null, unit: '%', numPal: pm ? PASTEL[level(+pm[1] / 100)] : null,
-        caps: pm ? ['โอกาสฝน', /ยังไม่แน่/.test(S.sub) ? 'ยังไม่แน่' : peak ? `มากสุด ${peak[1]}` : ''].filter(Boolean) : [S.sub || ''] },
+        caps: pm ? [range ? 'โอกาสฝน' : 'โอกาสฝนใน 4 ชม.', /ยังไม่แน่/.test(S.sub) ? 'ยังไม่แน่' : peak ? `มากสุด ${peak[1]}` : ''].filter(Boolean) : [S.sub || ''] },
       { name: 'ชานม', role: 'ดูลม', img: dogB, tag: WS ? WS.cap : 'ลมยังอ่านไม่ออก', pal: PASTEL[WS ? WS.mood : 'idle'] || PASTEL.idle,
         num: wm ? wm[2] : null, unit: 'กม./ชม.', numPal: ['#fff0e2', '#b8600f'], arrow: wm && WS.from != null ? (WS.from + 180) % 360 : null,
         word: wm ? null : (WS ? WS.head : ''), caps: [wm ? wm[1] : '', ...(WS && WS.sub ? WS.sub.split(' · ') : [])].filter(Boolean) }
@@ -1597,7 +1687,7 @@ if (typeof window !== 'undefined') (() => {
       g.fillStyle = f.pal[0]; rr(g, cx - bw / 2, yy, bw, 62, 28); g.fill();
       g.beginPath(); g.moveTo(cx - 13, yy + 60); g.lineTo(cx + 13, yy + 60); g.lineTo(cx, yy + 76); g.closePath(); g.fill();
       g.fillStyle = f.pal[1]; g.fillText(f.tag || '', cx, yy + 42);
-      g.drawImage(f.img, cx - 180, yy + 84, 360, 360); yy += 84 + 360 + 44;
+      yy += hatGap; g.drawImage(f.img, cx - 180, yy + 84, 360, 360); if (hats[i]) g.drawImage(hats[i], cx - 180, yy + 12, 360, 432); yy += 84 + 360 + 44;
       // name
       g.font = `600 30px ${T}`; const nw = g.measureText(f.name).width; g.font = `400 24px ${F}`; const rw = g.measureText(f.role).width, x0 = cx - (nw + 10 + rw) / 2;
       g.textAlign = 'left'; g.font = `600 30px ${T}`; g.fillStyle = '#1d2733'; g.fillText(f.name, x0, yy);
@@ -1647,12 +1737,13 @@ if (typeof window !== 'undefined') (() => {
     if (pastTxt && pastTxt !== '–') for (const ln of wrapLines(g, pastTxt, 860).slice(0, 2)) { g.fillText(ln, W2 / 2, py2); py2 += 38; }
     else py2 = yy + 16;
     // compose: sky, white sheet, content
-    const H2 = Math.round(py2 + 110), c = document.createElement('canvas'); c.width = W2; c.height = H2; const k = c.getContext('2d');
+    const H2 = Math.round(py2 + 110 + xh), c = document.createElement('canvas'); c.width = W2; c.height = H2; const k = c.getContext('2d');
     const bg = S.night ? ['#1c2547', '#3a4a80'] : (CARD_BG[S.mood] || CARD_BG.idle), grd = k.createLinearGradient(0, 0, 0, H2);
     grd.addColorStop(0, bg[0]); grd.addColorStop(1, bg[1]); k.fillStyle = grd; k.fillRect(0, 0, W2, H2);
     k.fillStyle = '#fff'; k.shadowColor = 'rgba(30,50,80,.12)'; k.shadowBlur = 40; k.shadowOffsetY = 12;
     rr(k, 50, 50, W2 - 100, H2 - 140, 60); k.fill(); k.shadowColor = 'transparent'; k.shadowBlur = 0; k.shadowOffsetY = 0;
-    k.drawImage(c1, 0, 0);
+    if (lights) { k.save(); rr(k, 50, 50, W2 - 100, H2 - 140, 60); k.clip(); k.drawImage(lights, 50, 48, 980, 88); k.restore(); }
+    k.drawImage(c1, 0, xh);
     k.textAlign = 'center'; k.font = `400 22px ${F}`; k.fillStyle = S.night ? 'rgba(235,240,255,.7)' : 'rgba(29,39,51,.55)';
     k.fillText('ข้อมูล RainViewer · Open-Meteo' + (rad && basemapClean ? ' · แผนที่ © OpenStreetMap' : ''), W2 / 2, H2 - 40);
     return c;
