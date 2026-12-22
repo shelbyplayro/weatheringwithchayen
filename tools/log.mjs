@@ -103,7 +103,7 @@ function analyseRadar(ok, models) {
   if (conf < 0.25 && steer) { vx = steer.vx; vy = steer.vy; conf = 0.3; source = 'wind'; }
   const near = Core.nearestRain(last.mask, W, H, px, py);
   const trend = Core.rainTrend(ok, W, H, px, py, vx, vy), popup = Core.popupCells(ok, W, H, px, py, vx, vy, Core.kmPerPx(LAT));
-  return { last, vx, vy, conf, source, steer, agree, near, trend, popup, approach: Core.rainApproach(near, vx, vy, conf, LAT) };
+  return { last, vx, vy, conf, source, steer, agree, near, trend, popup, wet2h: Core.recentWet(ok, W, H, px, py, Core.kmPerPx(LAT)), approach: Core.rainApproach(near, vx, vy, conf, LAT) };
 }
 
 /* ---------- csv helpers ---------- */
@@ -122,19 +122,38 @@ const iso = s => new Date(s * 1000).toISOString().replace('.000Z', 'Z');
 const r3 = v => (v == null ? '' : Math.round(v * 1000) / 1000);
 
 /* ---------- verification ---------- */
-// What the app shows for a logged row, rebuilt from the raw columns: radar × growth (trend.csv), blended with the
-// models by the current Core.mix, then the pop-up floor (popup.csv p_popup_60 is popupProb at its full 60-min ramp).
-function appP(f, trendAt, popupAt) {
-  const t = +f.lead_min, age = f.radar_age_min === '' ? 0 : +f.radar_age_min;
-  const tr = trendAt.get(f.issued), g = tr && tr.growth_per_min !== '' ? +tr.growth_per_min : 0;
-  const radar = f.p_radar === '' ? null : Math.min(1, +f.p_radar * Core.growthFactor(g, t + age));
-  const model = f.p_model === '' ? null : +f.p_model;
-  const pop = popupAt.get(f.issued), p60 = pop && pop.p_popup_60 !== '' ? +pop.p_popup_60 : 0;
-  const ramp = t < 20 ? (Math.max(0, t) + 5) / 25 : t <= 90 ? 1 : Math.max(0, 1 - (t - 90) / 90);
-  return Core.withPopup(Core.mix(t, radar, model), p60 * ramp);
+// What the app shows, rebuilt with the current formula for every logged row, so old and new days can be compared:
+// radar read RADAR_AHEAD min later (app.csv has it exactly since 2.6.0; before that, interpolated between the logged
+// 15-min slots), blended by Core.mix with Core.modelTrust, then the pop-up floor (popup.csv p_popup_60 is popupProb at
+// its full 60-min ramp). Returns a function row -> chance.
+function appChance(fc, obs, { popup = [], wind = [], app = [] }) {
+  const popupAt = new Map(popup.map(r => [r.at, r])), windAt = new Map(wind.map(r => [r.at, r]));
+  const exact = new Map(app.map(r => [r.issued + r.target, r])), logged = new Map(fc.map(f => [f.issued + f.target, f.p_radar]));
+  const near5 = obs.map(o => ({ t: Date.parse(o.frame_time) / 1000, v: +o.frac_5km })).sort((a, b) => a.t - b.t), trustAt = new Map();
+  const trust = f => {
+    if (trustAt.has(f.issued)) return trustAt.get(f.issued);
+    let out; const w = windAt.get(f.issued);
+    if (f.radar_age_min !== '') {
+      const end = Date.parse(f.issued) / 1000 - f.radar_age_min * 60 + 60, L = near5.filter(o => o.t <= end && o.t > end - 7200);
+      out = Core.modelTrust(w && w.rain_km !== '' ? +w.rain_km : null, L.length ? L.reduce((a, o) => a + o.v, 0) / L.length : 0);
+    }
+    trustAt.set(f.issued, out); return out;
+  };
+  return f => {
+    const t = +f.lead_min, x = exact.get(f.issued + f.target);
+    let radar = null;
+    if (x && x.p_radar_app !== '') radar = +x.p_radar_app;
+    else if (f.p_radar !== '') {
+      const next = logged.get(f.issued + iso(Date.parse(f.target) / 1000 + 900)), k = Core.RADAR_AHEAD / 15;
+      radar = next == null || next === '' ? +f.p_radar : +f.p_radar * (1 - k) + +next * k;
+    }
+    const pop = popupAt.get(f.issued), p60 = pop && pop.p_popup_60 !== '' ? +pop.p_popup_60 : 0;
+    const ramp = t < 20 ? (Math.max(0, t) + 5) / 25 : t <= 90 ? 1 : Math.max(0, 1 - (t - 90) / 90);
+    return Core.withPopup(Core.mix(t, radar, f.p_model === '' ? null : +f.p_model, trust(f)), p60 * ramp);
+  };
 }
-function verify(fc, obs, trend = [], popup = []) {
-  const trendAt = new Map(trend.map(r => [r.at, r])), popupAt = new Map(popup.map(r => [r.at, r]));
+function verify(fc, obs, extra = {}) {
+  const chance = appChance(fc, obs, extra), shown = new Map((extra.app || []).map(r => [r.issued + r.target, r.p_app])), runs = new Map();
   const obsTimes = obs.map(o => ({ t: Date.parse(o.frame_time) / 1000, wet: o.wet === '1' }));
   const newest = obsTimes.reduce((m, o) => Math.max(m, o.t), 0);
   const pairs = [];
@@ -146,7 +165,8 @@ function verify(fc, obs, trend = [], popup = []) {
     const y = inSlot.some(o => o.wet) ? 1 : 0, lead = +f.lead_min;
     const hour = new Date((t0 + 7 * 3600) * 1000).getUTCHours();
     for (const k of ['p', 'p_radar', 'p_model']) if (f[k] !== '') pairs.push({ k, p: +f[k], y, lead, hour });
-    const pa = appP(f, trendAt, popupAt); if (pa != null) pairs.push({ k: 'p_app', p: pa, y, lead, hour });
+    const pa = chance(f); if (pa != null) { pairs.push({ k: 'p_app', p: pa, y, lead, hour }); if (!runs.has(f.issued)) runs.set(f.issued, []); runs.get(f.issued).push({ p: pa, y }); }
+    const ps = shown.get(f.issued + f.target); if (ps != null && ps !== '') pairs.push({ k: 'p_shown', p: +ps, y, lead, hour });
   }
   const buckets = [[0, 30], [30, 60], [60, 120], [120, 241]];
   const summarize = (list) => {
@@ -155,15 +175,23 @@ function verify(fc, obs, trend = [], popup = []) {
     const bs_clim = base * (1 - base);
     return { n, brier: r3(brier), base_rate: r3(base), skill_vs_climatology: bs_clim > 0 ? r3(1 - brier / bs_clim) : null };
   };
-  const out = { generated: new Date().toISOString(), lat: LAT, lon: LON, truth: 'radar over the farm (any wet 10-min frame inside the 15-min slot)',
-    component_notes: { p: 'the 2.4 blend, as logged', p_app: 'what the app shows since 2.5.0 (Core.mix + growth + pop-up floor), rebuilt from the logged columns' }, components: {} };
-  for (const k of ['p', 'p_radar', 'p_model', 'p_app']) {
-    const L = pairs.filter(x => x.k === k);
+  const reliability = L => {
     const rel = [];
     for (let b = 0; b < 10; b++) { const s = L.filter(x => Math.min(9, Math.floor(x.p * 10)) === b);
       if (s.length) rel.push({ bin: `${b * 10}-${b * 10 + 10}%`, n: s.length, mean_forecast: r3(s.reduce((a, x) => a + x.p, 0) / s.length), observed_freq: r3(s.reduce((a, x) => a + x.y, 0) / s.length) }); }
-    out.components[k] = { all: summarize(L), by_lead: Object.fromEntries(buckets.map(([a, b]) => [`${a}-${Math.min(b, 240)}min`, summarize(L.filter(x => x.lead >= a && x.lead < b))])), reliability: rel };
+    return rel;
+  };
+  const out = { generated: new Date().toISOString(), lat: LAT, lon: LON, truth: 'radar over the farm (any wet 10-min frame inside the 15-min slot)',
+    component_notes: { p: 'the 2.4 blend, as logged', p_app: 'the current app formula, rebuilt from the logged columns for every row',
+      p_shown: 'what the app showed at the time (app.csv, since 2.6.0): never tuned on, so the fair score' }, components: {} };
+  for (const k of ['p', 'p_radar', 'p_model', 'p_app', 'p_shown']) {
+    const L = pairs.filter(x => x.k === k);
+    out.components[k] = { all: summarize(L), by_lead: Object.fromEntries(buckets.map(([a, b]) => [`${a}-${Math.min(b, 240)}min`, summarize(L.filter(x => x.lead >= a && x.lead < b))])), reliability: reliability(L) };
   }
+  // The two numbers people actually read: the hour boxes and the 4-hour chance ("rain at least once"). Only runs with every slot observed.
+  const H1 = [], H4 = [], any = (q, k) => ({ p: Core.anyRain(q, k), y: q.some(s => s.y) ? 1 : 0 });
+  for (const q of runs.values()) if (q.length === 16) { H4.push(any(q, Core.ANY_4H)); for (let i = 0; i < 16; i += 4) H1.push(any(q.slice(i, i + 4), Core.ANY_HOUR)); }
+  out.windows = Object.fromEntries([['hour', H1], ['4h', H4]].map(([k, L]) => [k, { all: summarize(L), reliability: reliability(L) }]));
   return out;
 }
 
@@ -179,6 +207,10 @@ function coverage(fc, obs, now) {
   return { last_24h: win(24), last_7d: win(24 * 7) };
 }
 
+// Whose reports count: the repo's own people, plus accounts the owner has vouched for. Matched by GitHub account id,
+// because a login name can be changed and then taken by someone else.
+const TRUSTED_REPORTERS = new Set([310984190]);   // twworkbpsd, at the farm (added 2026-12-22)
+const trustedReporter = it => ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(it.author_association) || TRUSTED_REPORTERS.has(it.user && it.user.id);
 async function loadReports() {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN;
   if (!repo || !token) return null;
@@ -190,7 +222,7 @@ async function loadReports() {
     const list = await r.json(); if (!list.length) break;
     for (const it of list) {
       if (it.pull_request || !String(it.title || '').startsWith('[รายงานฝน]')) continue;
-      if (!['OWNER', 'MEMBER', 'COLLABORATOR'].includes(it.author_association)) continue;   // public repo: only trust the owner's reports
+      if (!trustedReporter(it)) continue;   // public repo: anyone can open an issue
       const m = String(it.body || '').match(/```chayen-report([\s\S]*?)```/); if (!m) continue;
       const kv = Object.fromEntries(m[1].split('\n').map(l => l.match(/^\s*([a-z_]+):\s*(.*?)\s*$/)).filter(Boolean).map(x => [x[1], x[2]]));
       if (!['rain', 'dry'].includes(kv.observed) || !Date.parse(kv.at)) continue;
@@ -227,6 +259,7 @@ function scoreReports(reports, fc, obs) {
 }
 
 /* ---------- main ---------- */
+export { loadReports, verify, scoreReports };
 export async function run() {
   fs.mkdirSync(DATA, { recursive: true });
   const now = Math.floor(Date.now() / 1000);
@@ -263,19 +296,26 @@ export async function run() {
     approach: ap ? ap.state : '', rain_km: ap && ap.distKm != null ? r3(ap.distKm) : '', rain_bearing: ap && ap.bearing != null ? Math.round(ap.bearing) : '', eta_min: ap && ap.etaMin != null ? ap.etaMin : ''
   }]);
 
-  // 1c. rain growth trend. forecasts.csv keeps p_radar WITHOUT the growth factor (same meaning as before);
-  //     the app applies Core.growthFactor(growth_per_min, lead). Logged apart so the factor can be tested against what happened.
+  // 1c. rain growth trend. The app only puts it into words; scaling the chance by it did not help (tested 2026-12-22).
   appendCSV(path.join(DATA, 'trend.csv'), ['at', 'growth_per_min', 'state', 'frames'], [{
     at: iso(now), growth_per_min: radar && radar.trend ? r3(radar.trend.g) : '', state: radar && radar.trend ? radar.trend.state : '', frames: radar && radar.trend ? radar.trend.n : '' }]);
 
-  // 1d. pop-up showers (rain forming on its own within 40 km) and how ready the air is. The app adds Core.popupProb to p;
-  //     forecasts.csv does not. p_popup_60 = what the app added for the slot ~1 h ahead.
+  // 1d. pop-up showers (rain forming on its own within 40 km) and how ready the air is. The app uses Core.popupProb as a floor;
+  //     forecasts.csv does not. p_popup_60 = popupProb for the slot ~1 h ahead.
   const pop = radar ? radar.popup : null, air = models ? Core.airReady(models.air, now) : null;
   appendCSV(path.join(DATA, 'popup.csv'), ['at', 'cells', 'new_frac', 'nearest_km', 'cape', 'lifted_index', 'temp_c', 'dew_c', 'ready', 'p_popup_60'], [{
     at: iso(now), cells: pop ? pop.cells : '', new_frac: pop ? r3(pop.frac) : '', nearest_km: pop && pop.nearestKm != null ? r3(pop.nearestKm) : '',
     cape: air && air.cape != null ? Math.round(air.cape) : '', lifted_index: air && air.li != null ? r3(air.li) : '',
     temp_c: air && air.temp != null ? r3(air.temp) : '', dew_c: air && air.dew != null ? r3(air.dew) : '', ready: air ? air.level : '',
     p_popup_60: pop ? r3(Core.popupProb(pop, 60, air)) : '' }]);
+
+  // 1e. what the app itself shows for each slot (before any report from the farm), with its radar input. forecasts.csv `p` and
+  //     `p_radar` keep their old meaning. near_km / wet_2h are the inputs of Core.modelTrust.
+  const nearKm = radar && radar.near ? radar.near.d * Core.kmPerPx(LAT) : null;
+  const appSlots = slots.map(s => ({ ...s, radar: s.radar == null ? null : Core.radarProb(radar.last.mask, W, H, px, py, radar.vx, radar.vy, s.t + radarAge + Core.RADAR_AHEAD, radar.conf) }));
+  appendCSV(path.join(DATA, 'app.csv'), ['issued', 'target', 'p_app', 'p_radar_app', 'near_km', 'wet_2h'],
+    Core.addPopup(Core.blend(appSlots, radar ? Core.modelTrust(nearKm, radar.wet2h) : undefined), pop, air).filter(s => s.p != null).map(s => ({
+      issued: iso(now), target: iso(s.tSec), p_app: r3(s.p), p_radar_app: r3(s.radar), near_km: nearKm == null ? '' : r3(nearKm), wet_2h: radar ? r3(radar.wet2h) : '' })));
   }
 
   // 2. observations (one row per radar frame, no duplicates)
@@ -287,7 +327,7 @@ export async function run() {
   })).filter(r => !seen.has(r.frame_time)).sort((a, b) => a.frame_time.localeCompare(b.frame_time)));
 
   // 3. scores
-  const v = verify(readCSV(path.join(DATA, 'forecasts.csv')), readCSV(obsFile), readCSV(path.join(DATA, 'trend.csv')), readCSV(path.join(DATA, 'popup.csv')));
+  const v = verify(readCSV(path.join(DATA, 'forecasts.csv')), readCSV(obsFile), Object.fromEntries(['popup', 'wind', 'app'].map(k => [k, readCSV(path.join(DATA, k + '.csv'))])));
   const reports = await loadReports().catch(e => { console.error('reports:', e.message); return null; });
   if (reports) {
     const sr = scoreReports(reports, readCSV(path.join(DATA, 'forecasts.csv')), readCSV(obsFile));

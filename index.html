@@ -668,16 +668,13 @@ const Core = (() => {
   }
 
   // Probability from advecting the latest mask: for lead t (min), sample upstream at p - v*t.
-  // growth: d ln(rain area)/dt per minute from rainTrend (0 = size unchanged)
-  function radarProb(M, w, h, px, py, vx, vy, tMin, confidence, growth = 0) {
+  function radarProb(M, w, h, px, py, vx, vy, tMin, confidence) {
     const spread = 2.5 + tMin / 12 * (1.5 - confidence); // grows with lead time, faster when motion is uncertain
     const f = fracInDisk(M, w, h, px - vx * tMin, py - vy * tMin, spread);
     if (f == null) return null;
-    return Math.min(1, f * 1.15 * growthFactor(growth, tMin));
+    return Math.min(1, f * 1.15);
   }
-  // A growing patch is more likely to still be raining when it arrives, a fading one less. Damped and clipped: the trend rarely holds for a full hour.
-  function growthFactor(growth, tMin) { return Math.max(0.45, Math.min(1.7, Math.exp((growth || 0) * Math.min(Math.max(tMin, 0), 90) * 0.5))); }
-  // Is the rain upstream of the farm growing or fading? Follows the same patch of air back through the last frames
+  // Is the rain upstream of the farm growing or fading? Words only: the logs (28 Nov – 22 Dec) showed no gain from scaling the chance by it. Follows the same patch of air back through the last frames
   // (disk of ~85 km radius centred 40 min upstream, shifted with the motion) and fits the trend of its rain-covered share.
   // frames: [{ mask, time }] oldest first. Returns { g (per min), state: 'grow' | 'decay' | 'steady', n } or null when there is too little rain to tell.
   function rainTrend(frames, w, h, px, py, vx, vy) {
@@ -759,7 +756,7 @@ const Core = (() => {
     const ramp = tMin < 20 ? (Math.max(0, tMin) + 5) / 25 : tMin <= 90 ? 1 : Math.max(0, 1 - (tMin - 90) / 90);
     return Math.min(0.45, (pop.frac * 2.5 + 0.03 * Math.min(pop.cells, 5)) * (ready ? ready.mult : 1)) * ramp;
   }
-  // App only (the logger keeps p without it, like the growth factor). Since 2.5.0 a floor, not a second chance on top:
+  // App only (the logger keeps p without it). Since 2.5.0 a floor, not a second chance on top:
   // p' = max(p, POPUP_W · p_popup). Stacking it (2.4) pushed already-wet slots higher; the logs showed pop-up rain is
   // about half as likely as popupProb says. s.popup is how much the floor actually added.
   const POPUP_W = 0.5;
@@ -808,19 +805,36 @@ const Core = (() => {
     return { vx: Math.sin(toRad) * ppm, vy: -Math.cos(toRad) * ppm };
   }
 
-  // Tuned in 2.5.0 on the 28 Nov – 3 Dec logs (15-min runs, radar over the farm as truth). The radar kept most of
-  // its skill out to 2 h, so it keeps a flat 70% share to 105 min and fades out by 150 min. The models said rain about
-  // 1.6× as often as it came, so their chance is scaled by 0.75. Re-check against verify.json (component p_app).
-  const RADAR_W = 0.7, MODEL_SCALE = 0.75;
+  // Tuned in 2.6.0 on 25 days of 15-min logs (28 Nov – 22 Dec, wet and dry spells), scored on days left out of the fit.
+  // The radar is read RADAR_AHEAD min past the slot's start: 7.5 to its middle, plus ~5 because a RainViewer frame is stamped
+  // when it is put together, not when the radar scanned (rain reported at the farm shows up on the radar ~8 min later).
+  const RADAR_W = 0.7, RADAR_AHEAD = 12;
   function radarWeight(tMin) { return tMin <= 105 ? RADAR_W : Math.max(0, RADAR_W * (150 - tMin) / 45); }
-  function mix(tMin, radar, model) {
-    const m = model == null ? null : model * MODEL_SCALE;
+  // How far to trust the models' rain. In wet spells they were right; on ordinary days "60–70%" came true 6% of the time.
+  // The radar tells the two apart: rain close by now, and how much of the last 2 h was wet within 5 km (0–1).
+  function modelTrust(nearKm, wet2h) { return 0.15 + 0.25 * Math.exp(-(nearKm == null ? Infinity : nearKm) / 25) + 0.5 * (wet2h || 0); }
+  const TRUST_NO_RADAR = 0.3;
+  // Average share of the 5 km around the farm that was wet over the last 2 h of frames. frames: [{ mask, time }] oldest first.
+  function recentWet(frames, w, h, px, py, kmpx) {
+    const last = frames && frames.length ? frames[frames.length - 1].time : 0;
+    const v = (frames || []).filter(f => f.mask && last - f.time < 7200).map(f => fracInDisk(f.mask, w, h, px, py, 5 / kmpx)).filter(x => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+  }
+  function mix(tMin, radar, model, trust = TRUST_NO_RADAR) {
+    const m = model == null ? null : Math.min(1, model * trust);
     if (radar == null) return m;
     if (m == null) return radar;
     const w = radarWeight(tMin); return w * radar + (1 - w) * m;
   }
-  function blend(slots) { // slots: [{t, radar|null, model|null}]
-    return slots.map(s => ({ ...s, p: mix(s.t, s.radar, s.model) }));
+  function blend(slots, trust) { // slots: [{t, radar|null, model|null}]
+    return slots.map(s => ({ ...s, p: mix(s.t, s.radar, s.model, trust) }));
+  }
+  // Chance of rain at least once in a run of 15-min slots. Neighbouring slots mostly rain together, so they count as fewer
+  // independent tries (the powers are fitted to the logs), and the answer is never below the wettest slot.
+  const ANY_HOUR = 0.5, ANY_4H = 0.35;
+  function anyRain(slots, power) {
+    const ps = slots.map(s => s.p).filter(p => p != null); if (!ps.length) return null;
+    return Math.max(...ps, 1 - ps.reduce((q, p) => q * (1 - Math.min(p, 0.98)) ** power, 1));
   }
   // The 2.4 blend. The logger still writes it as forecasts.csv `p`, so that column keeps one meaning for the whole log.
   function blendV1(slots) {
@@ -844,15 +858,15 @@ const Core = (() => {
     const pc = p => Math.round(p * 100) + '%';
     if (rainingNow) { const ease = valid.find(s => s.p < 0.4);
       return { cls: 'wet', text: 'ฝนตกที่สวนแล้ว', sub: ease ? `โอกาสฝนเริ่มลดช่วง ${ease.label}` : 'โอกาสฝนยังสูงตลอด 4 ชั่วโมง' }; }
-    const max = valid.reduce((a, b) => (b.p > a.p ? b : a));
-    const clear = ''; // where the radar rain is belongs to the wind friend's card
-    const first = valid.find(s => s.p >= P_LIKELY);
-    if (first) {
-      const sure = max.p >= P_SURE && !(radarClear && first.t > 60), when = first.t <= 15 ? 'ในไม่ถึง 15 นาที' : `ในอีกราว ${fmtLead(first.t)}`;
-      return { cls: 'soon', text: (sure ? 'ฝนมาแน่ ' : 'ฝนน่าจะมา') + when, sub: `โอกาสสูงสุด ${pc(max.p)} ช่วง ${max.label}` + clear, first };
+    const max = valid.reduce((a, b) => (b.p > a.p ? b : a)), all = anyRain(valid, ANY_4H); // all = rain at least once in the 4 h
+    if (all >= P_LIKELY) {
+      // when: the slot by which 40% of that chance has built up (no early or late lean in the logs)
+      const first = valid.find((s, i) => anyRain(valid.slice(0, i + 1), ANY_4H) >= 0.4 * all);
+      const sure = all >= P_SURE && !(radarClear && first.t > 60), when = first.t <= 15 ? 'ในไม่ถึง 15 นาที' : `ในอีกราว ${fmtLead(first.t)}`;
+      return { cls: 'soon', text: (sure ? 'ฝนมาแน่ ' : 'ฝนน่าจะมา') + when, sub: `โอกาสฝน ${pc(all)} มากสุดช่วง ${max.label}`, first };
     }
-    if (max.p >= P_MAYBE) return { cls: 'maybe', text: `มีลุ้นฝนช่วง ${max.label}`, sub: `โอกาสสูงสุด ${pc(max.p)} ยังไม่แน่` + clear };
-    return { cls: 'dry', text: '4 ชั่วโมงนี้ฝนไม่น่ามา', sub: `โอกาสสูงสุด ${pc(max.p)} ช่วง ${max.label}` };
+    if (all >= P_MAYBE) return { cls: 'maybe', text: `มีลุ้นฝนช่วง ${max.label}`, sub: `โอกาสฝน ${pc(all)} ยังไม่แน่` };
+    return { cls: 'dry', text: '4 ชั่วโมงนี้ฝนไม่น่ามา', sub: `โอกาสฝน ${pc(all)} มากสุดช่วง ${max.label}` };
   }
   function fmtLead(t) { if (t < 60) return `${t} นาที`; const h = Math.floor(t / 60), m = t % 60; return m ? `${h} ชม. ${m} นาที` : `${h} ชั่วโมง`; }
 
@@ -959,8 +973,8 @@ const Core = (() => {
   }
 
   return { Z, TS, lonLatToPx, kmPerPx, estimateMotion, fracInDisk, radarProb, nearestRain, bearingDeg, dirName,
-    hourIndexFor, ensembleFrac, steeringFromWind, radarWeight, mix, blend, blendV1, verdict, fmtLead,
-    windLevel, surfaceWind, rainApproach, motionAgreement, windStory, windSlotStory, applyReport, rainTrend, growthFactor, popupCells, airReady, popupProb, withPopup, addPopup, P_MAYBE, P_LIKELY, P_SURE };
+    hourIndexFor, ensembleFrac, steeringFromWind, radarWeight, modelTrust, recentWet, mix, blend, blendV1, anyRain, RADAR_AHEAD, ANY_HOUR, ANY_4H, verdict, fmtLead,
+    windLevel, surfaceWind, rainApproach, motionAgreement, windStory, windSlotStory, applyReport, rainTrend, popupCells, airReady, popupProb, withPopup, addPopup, P_MAYBE, P_LIKELY, P_SURE };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -1262,7 +1276,7 @@ if (typeof window !== 'undefined') (() => {
     const atPoint = Core.fracInDisk(last.mask, W, H, px, py, 1.5);
     const near = Core.nearestRain(last.mask, W, H, px, py);
     const trend = Core.rainTrend(ok, W, H, px, py, vx, vy), popup = Core.popupCells(ok, W, H, px, py, vx, vy, KMPX);
-    return { last, vx, vy, conf, source, rainingNow: atPoint != null && atPoint >= 0.5, near, agree, trend, popup, approach: Core.rainApproach(near, vx, vy, conf, LAT) };
+    return { last, vx, vy, conf, source, rainingNow: atPoint != null && atPoint >= 0.5, near, agree, trend, popup, wet2h: Core.recentWet(ok, W, H, px, py, KMPX), approach: Core.rainApproach(near, vx, vy, conf, LAT) };
   }
   function buildSlots(models, radar) {
     const now = Date.now() / 1000, start = Math.ceil(now / 900) * 900;
@@ -1270,11 +1284,12 @@ if (typeof window !== 'undefined') (() => {
     for (let k = 0; k < NSLOT; k++) {
       const tSec = start + k * 900, t = Math.round((tSec - now) / 60);
       let r = null;
-      if (radar && t + radarAge < 125) r = Core.radarProb(radar.last.mask, W, H, px, py, radar.vx, radar.vy, t + radarAge, radar.conf, radar.trend ? radar.trend.g : 0);
+      if (radar && t + radarAge < 125) r = Core.radarProb(radar.last.mask, W, H, px, py, radar.vx, radar.vy, t + radarAge + Core.RADAR_AHEAD, radar.conf);
       const m = models ? modelProbAt(models, tSec) : null;
       slots.push({ t: Math.max(0, t), tSec, label: fmtTime(tSec), radar: r, model: m });
     }
-    return Core.addPopup(Core.blend(slots), radar && radar.popup, models ? Core.airReady(models.air, now) : null);
+    const trust = radar ? Core.modelTrust(radar.near ? radar.near.d * KMPX : null, radar.wet2h) : undefined; // undefined = no radar to go by
+    return Core.addPopup(Core.blend(slots, trust), radar && radar.popup, models ? Core.airReady(models.air, now) : null);
   }
 
   /* ---------- render ---------- */
@@ -1283,12 +1298,12 @@ if (typeof window !== 'undefined') (() => {
     const box = $('hours'); box.replaceChildren(); state.hours = [];
     for (let h = 0; h < 4; h++) {
       const qs4 = slots.slice(h * 4, h * 4 + 4), grp = qs4.filter(s => s.p != null);
-      const pk = grp.length ? grp.reduce((a, b) => (b.p > a.p ? b : a)) : null, p = pk ? pk.p : null, lv = p == null ? 'dry' : level(p);
+      const pk = grp.length ? grp.reduce((a, b) => (b.p > a.p ? b : a)) : null, p = Core.anyRain(grp, Core.ANY_HOUR), lv = p == null ? 'dry' : level(p);
       const end = fmtTime(qs4[3].tSec + 900), peak = pk ? pk.label : null;
       state.hours[h] = { label: qs4[0].label, end, p, lv, q: qs4, peak };
       const d = document.createElement('button'); d.type = 'button';
       d.className = 'hour ' + lv; d.setAttribute('aria-pressed', state.sel === h ? 'true' : 'false');
-      d.setAttribute('aria-label', `ดูช่วง ${qs4[0].label}–${end} โอกาสฝนสูงสุด ${p == null ? 'ไม่มีข้อมูล' : Math.round(p * 100) + '% ช่วง ' + peak}`);
+      d.setAttribute('aria-label', `ดูช่วง ${qs4[0].label}–${end} โอกาสฝน ${p == null ? 'ไม่มีข้อมูล' : Math.round(p * 100) + '% มากสุดช่วง ' + peak}`);
       d.innerHTML = `<span class="t">${qs4[0].label}</span>${iconSVG(lv, isNight(qs4[0].tSec))}<span class="p">${p == null ? '–' : Math.round(p * 100) + '<small>%</small>'}</span><span class="meter"><i style="width:${p == null ? 0 : Math.max(8, Math.round(p * 100))}%"></i></span>`;
       d.addEventListener('click', () => { state.sel === h ? showOverview() : showHour(h); heroIntoView(); });
       box.appendChild(d);
@@ -1318,7 +1333,7 @@ if (typeof window !== 'undefined') (() => {
     const mid = H.q[0].tSec + 1800, wsw = Core.surfaceWind(state.models && state.models.wind, mid);
     state.windStory = dressWind(Core.windSlotStory(wsw, H.p, state.radar ? state.radar.approach : null, h === 0, state.surfaceWind), night); setWind(state.windStory);
     $('verdict').textContent = HOUR_TEXT[lvm];
-    setFact(H.p == null ? '' : `${H.label}–${H.end} · โอกาสสูงสุด ${Math.round(H.p * 100)}% ช่วง ${H.peak}`); $('htag').textContent = `${H.label}–${H.end}`;
+    setFact(H.p == null ? '' : `${H.label}–${H.end} · โอกาสฝน ${Math.round(H.p * 100)}% มากสุดช่วง ${H.peak}`); $('htag').textContent = `${H.label}–${H.end}`;
     const qb = $('quarters'); qb.replaceChildren();
     for (const s of H.q) { const el = document.createElement('div'); const lv = s.p == null ? 'dry' : level(s.p);
       el.className = 'q ' + lv; el.innerHTML = `<span>${s.label}</span><b>${s.p == null ? '–' : Math.round(s.p * 100) + '%'}</b>`; qb.appendChild(el); }
