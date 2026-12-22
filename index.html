@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- version: bump both lines on every release; the page compares its own number with the one on the server -->
-<meta name="app-version" content="2.6.0">
-<meta name="app-notes" content="ดูฝนแม่นขึ้น: ตัวเลขใหญ่คือโอกาสที่ฝนจะมาสักครั้งใน 4 ชั่วโมง และบอกเวลาฝนมาตรงขึ้น · ช่วงคริสต์มาสมีไฟประดับ ลองแตะชาเย็นหรือชานมดูสิ">
+<meta name="app-version" content="2.6.1">
+<meta name="app-notes" content="ดูฝนแม่นขึ้น: ตัวเลขใหญ่คือโอกาสที่ฝนจะมาสักครั้งใน 4 ชั่วโมง และบอกเวลาฝนมาตรงขึ้น · ช่วงคริสต์มาสมีไฟประดับ น้องสองตัวใส่หมวกแล้วนะ ลองแตะดูสิ">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ฝนจะตกไหมชาเย็น</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.5.1">
@@ -1128,15 +1128,13 @@ if (typeof window !== 'undefined') (() => {
   const MOOD_TAG = { dry: 'ฟ้าเปิด ออกไปได้', maybe: 'ลุ้นหน่อย พกร่มไว้', wet: 'ฝนมาแล้ว เย้!', idle: 'กำลังดมกลิ่นฝน…' };
   /* ---------- Christmas dress-up: 15–31 Dec Thai time, comes and goes by itself. ?xmas=1 / ?xmas=0 to preview ---------- */
   const BKK = new Date(Date.now() + 7 * 3600e3), XMAS = qs.has('xmas') ? qs.get('xmas') !== '0' : BKK.getUTCMonth() === 11 && BKK.getUTCDate() >= 15;
-  // Hats stay off until the owner has checked them on every picture; ?hats=1 shows them.
-  const HATS = XMAS && qs.get('hats') === '1';
+  const HATS = XMAS && qs.get('hats') !== '0'; // ?hats=0 hides them
   // Where the hat sits on each picture: [x, y, turn, width], x / y / width in % of the picture, y = middle of the brim.
   // A new picture needs a line here; without one it simply has no hat.
-  const HATS_A = [[57.5,17,-3,25],[46,19,14,19],[36.5,38.5,-3,21],[47,15.5,0,27],[50.5,23,-14,23],[38,50.5,-3,23],[41,25,-18,20],[47,14.5,-4,24],[54,20,20,21],[47,17,-8,25],[46,14,0,29],[46,47,4,21],
-    [51.5,20.5,14,18],[41,47.5,8,20],[42,38,-3,21],[32.5,51,-2,18],[35.5,45,5,21],[45,38,5,23],[42,20.5,-8,23],[53,27,10,21],[38,15,0,25],[43,11,-35,20],[47,29,-3,22],[46.5,20,-12,18],
-    [55.5,31.5,-14,17],[40.5,36,8,16],[54,19,18,17],[24,37.5,-2,14],[45,47.5,-14,16],[38.5,22.5,-16,14]];
-  const HATS_B = {approach:[56,16.5,-5,24],away:[39,51.5,9,20],calm:[60,14,0,26],gust:[29,59,-6,19],leave:[64,12,-6,21],light:[52,9.5,-8,21],n_rain:[63,8.5,-4,18],n_sleep:[32,51,-8,20],n_wrap:[56,35,8,19],n_zz:[41,59,-4,20],
-    nodata:[46,14.5,-3,24],pinwheel:[47,26.5,-5,23],run:[64,48,-2,15],shelter:[50,43.5,2,22],sniff:[59,8.5,-6,21],strong:[27,18,-8,21],unsure:[50,19.5,-9,22]};
+  const HATS_A = [[57.5,17,-3,25],[46,19,14,19],[36.5,38.5,-3,21],[47,15.5,0,27],[50.5,23,-14,23],[38,50.5,-3,23],[41,25,-18,20],[47,14.5,-4,24],[55,21.5,24,20],[49.5,17,-6,24],[46,14,0,29],[46,47,4,21],[51.5,20.5,14,18],[41,47.5,8,20],[42,38,-3,21],
+    [32.5,51,-2,18],[35.5,45,5,21],[45,38,5,23],[47.5,20,-8,22],[53,27,10,21],[38,15,0,25],[41,13.5,-40,17],[43,56,8,19],[46.5,19,-16,18],[66,28,12,18],[40.5,36,8,16],[54,19,18,17],[25,37.5,-4,15],[45,47.5,-14,16],[38.5,22.5,-16,14]];
+  const HATS_B = {approach:[58,15.5,-14,21],away:[39,51.5,9,20],calm:[60,14,0,26],gust:[29,61,0,19],leave:[64.5,13,-18,20],light:[51.5,10,-16,20],n_rain:[59,9.5,-10,17],n_sleep:[30,53,-16,20],n_wrap:[52,34.5,4,20],n_zz:[41,60,-10,20],
+    nodata:[46,14.5,-3,24],pinwheel:[47,26.5,-5,23],run:[67,49,-2,15],shelter:[38.5,67,2,18],sniff:[57,11,-20,20],strong:[33,18,-4,21],unsure:[51,19.5,-14,20]};
   const HAT_RED = ['#e2453f', '#b92f2f'], HAT_GREEN = ['#3f9d5f', '#2c7a47'];
   function hatShape(at, col) { // drawn with a 100-wide brim centred on 0,0
     const [x, y, turn, w] = at, k = w / 100;
