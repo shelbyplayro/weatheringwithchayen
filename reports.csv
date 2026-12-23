@@ -29,3 +29,4 @@ issue,at,observed,intensity,p_latest,p_1to2h_ahead,radar_wet_pm10min,app_p_now,a
 28,2026-12-12T09:37:50.136Z,rain,moderate,0.874,0.11,1,73,dry
 29,2026-12-14T06:56:39.239Z,rain,heavy,0.971,0.453,1,80,dry
 30,2026-12-22T02:37:41.624Z,rain,heavy,0.038,0.208,1,37,dry
+31,2026-12-23T13:53:25.334Z,rain,light,0.396,0,0,0,dry
